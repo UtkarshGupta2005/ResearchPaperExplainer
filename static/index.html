@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Paper Mind — RAG Research Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css?v=2">
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- ── Header ─────────────────────────────────────────────────────────── -->
+  <header>
+    <div class="logo">Paper<span>Mind</span></div>
+    <span class="header-badge">RAG · Ollama</span>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:8px">
+      <span id="status-label">No document loaded</span>
+      <span id="memory-badge" style="display:none;font-family:var(--font-mono);font-size:10px;background:#2d6a4f;color:#fff;padding:3px 8px;border-radius:99px;letter-spacing:0.06em">0 turns</span>
+      <div class="status-dot" id="status-dot"></div>
+    </div>
+  </header>
+
+  <!-- ── Sidebar ─────────────────────────────────────────────────────────── -->
+  <aside class="sidebar">
+
+    <div class="sidebar-section history-section">
+      <button class="btn btn-ghost" id="new-chat">＋ New chat</button>
+      <div class="sidebar-label history-label">Chats</div>
+      <div id="chat-list" class="chat-list"></div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Model Settings</div>
+
+      <div class="setting-row">
+        <label>LLM Model</label>
+        <select id="llm-model">
+          <option value="qwen2.5:3b">qwen2.5:3b</option>
+          <option value="qwen2.5:7b">qwen2.5:7b</option>
+          <option value="llama3.2:3b">llama3.2:3b</option>
+          <option value="mistral:7b">mistral:7b</option>
+          <option value="phi3:mini">phi3:mini</option>
+          <option value="llama3.1">llama3.1</option>
+          <option value="qwen3:4b">qwen3:4b</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <label>Embedding Model</label>
+        <select id="embed-model">
+          <option value="nomic-embed-text">nomic-embed-text</option>
+          <option value="mxbai-embed-large">mxbai-embed-large</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <label>
+          Chunk Size
+          <span class="range-value" id="chunk-size-val">800</span>
+        </label>
+        <input type="range" id="chunk-size" min="400" max="1200" step="100" value="800"
+          oninput="document.getElementById('chunk-size-val').textContent=this.value">
+      </div>
+
+      <div class="setting-row">
+        <label>
+          Chunk Overlap
+          <span class="range-value" id="chunk-overlap-val">100</span>
+        </label>
+        <input type="range" id="chunk-overlap" min="0" max="200" step="20" value="100"
+          oninput="document.getElementById('chunk-overlap-val').textContent=this.value">
+      </div>
+    </div>
+
+    <div class="sidebar-bottom">
+      <button class="btn btn-ghost" id="clear-memory-btn">🧠 Clear memory</button>
+      <button class="btn btn-ghost" id="reset-btn">🗑 Reset document</button>
+    </div>
+
+  </aside>
+
+  <!-- ── Main ────────────────────────────────────────────────────────────── -->
+  <main class="main">
+
+    <div class="messages" id="messages">
+      <div class="empty-state" id="empty-state">
+        <span class="empty-icon">🔬</span>
+        <h2>Ask your paper anything</h2>
+        <p>Attach a research PDF using the + button below, then ask questions about its methodology, results, or conclusions.</p>
+        <div class="suggestion-chips" id="chips">
+          <span class="chip" onclick="useChip(this)">Summarize this paper</span>
+          <span class="chip" onclick="useChip(this)">What is the main contribution?</span>
+          <span class="chip" onclick="useChip(this)">Explain the architecture</span>
+          <span class="chip" onclick="useChip(this)">What are the results?</span>
+          <span class="chip" onclick="useChip(this)">What are the limitations?</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-bar">
+      <div class="doc-card" id="doc-card"><div class="doc-card-name" id="doc-name"></div><div class="doc-card-meta" id="doc-meta"></div></div>
+      <div class="progress-wrap" id="progress-wrap"><div class="progress-bar" id="progress-bar"></div></div>
+      <div class="input-wrap" id="drop-zone">
+        <input type="file" id="file-input" accept=".pdf,application/pdf" hidden>
+        <button
+        type="button"
+        id="attach-btn"
+        class="attach-btn"
+        title="Attach PDF"
+        aria-label="Attach PDF"
+>
+    <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+    >
+        <path d="M12 5v14M5 12h14"/>
+    </svg>
+</button>
+        <textarea id="question" placeholder="Ask anything about the paper…" rows="1"></textarea>
+        <button class="send-btn" id="send-btn" disabled title="Send">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+        </button>
+      </div>
+      <div class="input-hint">Enter to send &nbsp;·&nbsp; Shift+Enter for new line</div>
+    </div>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="/static/script.js?v=2"></script>
+</body>
+</html>

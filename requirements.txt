@@ -1,0 +1,16 @@
+fastapi
+uvicorn[standard]
+python-multipart
+pydantic
+numpy
+openvino
+openvino-genai
+chromadb
+langchain-core
+langchain-community
+langchain-text-splitters
+langchain-chroma
+pymupdf
+pymupdf4llm
+ragas=0.4.3
+openai>=1.0,<3
